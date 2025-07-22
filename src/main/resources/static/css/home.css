@@ -1,0 +1,94 @@
+#home-page {
+  flex: 1;
+  padding: 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+#matches-container {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 2rem;
+  padding: 1rem;
+}
+
+.match-card {
+  background: var(--card-background);
+  border-radius: 15px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px var(--shadow-color);
+  transition: transform 0.3s;
+}
+
+.match-card:hover {
+  transform: translateY(-5px);
+}
+
+.match-card img {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+}
+
+.match-info {
+  padding: 1.5rem;
+}
+
+.match-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.match-name {
+  font-size: 1.5rem;
+  font-weight: bold;
+  margin-right: 0.5rem;
+}
+
+.match-age {
+  color: #666;
+}
+
+.match-bio {
+  color: #444;
+  margin-bottom: 1rem;
+}
+
+.match-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+}
+
+.match-button {
+  padding: 0.8rem 2rem;
+  border: none;
+  border-radius: 25px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.2s, background-color 0.2s;
+}
+
+.match-button:hover {
+  transform: scale(1.05);
+}
+
+.like-button {
+  background-color: var(--primary-color);
+  color: white;
+}
+
+.skip-button {
+  background-color: #e74c3c;
+  color: white;
+}
+
+.no-matches {
+  text-align: center;
+  padding: 2rem;
+  font-size: 1.2rem;
+  color: #666;
+  grid-column: 1 / -1;
+}
