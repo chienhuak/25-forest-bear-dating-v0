@@ -18,6 +18,10 @@
                 <button class="active" data-page="home">Home</button>
                 <button data-page="messages">Messages</button>
                 <button data-page="profile">Profile</button>
+                <button id="logoutBtn" style="display: none;">登出</button>
+            </div>
+            <div class="user-info" style="display: none;">
+                <span id="welcomeUser"></span>
             </div>
         </nav>
 
@@ -31,10 +35,32 @@
             <div class="notification-content"></div>
         </div>
     </div>
+    <script src="/js/auth.js"></script>
     <script type="module" src="/js/data.js"></script>
     <script type="module" src="/js/notifications.js"></script>
     <script type="module" src="/js/home.js"></script>
     <script type="module" src="/js/chat.js"></script>
     <script type="module" src="/js/profile.js"></script>
+    <script>
+        // 頁面載入時檢查登入狀態
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!authManager.isLoggedIn()) {
+                window.location.href = '/auth';
+                return;
+            }
+            
+            // 顯示用戶資訊
+            const user = authManager.getCurrentUser();
+            document.getElementById('welcomeUser').textContent = `歡迎, ${user.name}`;
+            document.getElementById('welcomeUser').parentElement.style.display = 'block';
+            document.getElementById('logoutBtn').style.display = 'block';
+        });
+        
+        // 登出處理
+        document.getElementById('logoutBtn').addEventListener('click', async () => {
+            await authManager.logout();
+            window.location.href = '/auth';
+        });
+    </script>
 </body>
 </html>

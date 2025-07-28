@@ -68,32 +68,32 @@ function createProfilePage() {
         配對設定
       </div>
       
-
-      <div class="form-group">
-        <label class="form-label">年齡範圍</label>
-        <div class="range-group">
-          <div class="dual-range-container">
-            <div class="dual-range-track"></div>
-            <div class="dual-range-fill" id="age-range-fill"></div>
-            <input type="range" class="dual-range-input" id="age-min" min="16" max="110" value="${userProfile.preferences.ageMin}">
-            <input type="range" class="dual-range-input" id="age-max" min="16" max="110" value="${userProfile.preferences.ageMax}">
+      <div class="preferences-grid">
+        <div class="form-group">
+          <label class="form-label">年齡範圍</label>
+          <div class="range-group">
+            <div class="dual-range-container">
+              <div class="dual-range-track"></div>
+              <div class="dual-range-fill" id="age-range-fill"></div>
+              <input type="range" class="dual-range-input" id="age-min" min="16" max="110" value="${userProfile.preferences.ageMin}">
+              <input type="range" class="dual-range-input" id="age-max" min="16" max="110" value="${userProfile.preferences.ageMax}">
+            </div>
+            <div class="age-range-values">
+              <span class="range-value" id="age-min-value">${userProfile.preferences.ageMin}</span>
+              <span>-</span>
+              <span class="range-value" id="age-max-value">${userProfile.preferences.ageMax}</span>
+            </div>
           </div>
-          <div class="age-range-values">
-            <span class="range-value" id="age-min-value">${userProfile.preferences.ageMin}</span>
-            <span>-</span>
-            <span class="range-value" id="age-max-value">${userProfile.preferences.ageMax}</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">最大距離 (公里)</label>
+          <div class="range-group">
+            <input type="range" class="range-input" id="max-distance" min="1" max="50" value="${userProfile.preferences.maxDistance}">
+            <span class="range-value" id="distance-value">${userProfile.preferences.maxDistance}</span>
           </div>
         </div>
       </div>
-
-      <div class="form-group">
-        <label class="form-label">最大距離 (公里)</label>
-        <div class="range-group">
-          <input type="range" class="range-input" id="max-distance" min="1" max="50" value="${userProfile.preferences.maxDistance}">
-          <span class="range-value" id="distance-value">${userProfile.preferences.maxDistance}</span>
-        </div>
-      </div>
-
 
       <div class="form-group">
         <label class="form-label">性別偏好</label>

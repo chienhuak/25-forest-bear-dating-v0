@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Forest Bear Dating - 登入註冊</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .auth-container {
+            max-width: 400px;
+            margin: 50px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+        
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .auth-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .auth-tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .auth-tab.active {
+            color: #ff6b6b;
+            border-bottom-color: #ff6b6b;
+        }
+        
+        .auth-form {
+            display: none;
+        }
+        
+        .auth-form.active {
+            display: block;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+            box-sizing: border-box;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #ff6b6b;
+        }
+        
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 60px;
+            box-sizing: border-box;
+        }
+        
+        .age-gender-row {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .age-gender-row .form-group {
+            flex: 1;
+        }
+        
+        .preference-row {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .preference-row .form-group {
+            flex: 1;
+        }
+        
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        
+        .submit-btn:hover {
+            background: #ff5252;
+        }
+        
+        .submit-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .error-message {
+            color: #ff4444;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        .success-message {
+            color: #00cc66;
+            font-size: 14px;
+            margin-top: 10px;
+            text-align: center;
+        }
+        
+        .username-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .username-status {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .username-status.available {
+            color: #00cc66;
+        }
+        
+        .username-status.taken {
+            color: #ff4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-header">
+            <h1>🐻 Forest Bear Dating</h1>
+            <p>尋找你的森林夥伴</p>
+        </div>
+        
+        <div class="auth-tabs">
+            <button class="auth-tab active" data-tab="login">登入</button>
+            <button class="auth-tab" data-tab="register">註冊</button>
+        </div>
+        
+        <!-- 登入表單 -->
+        <form id="loginForm" class="auth-form active">
+            <div class="form-group">
+                <label for="loginUsername">用戶名</label>
+                <input type="text" id="loginUsername" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="loginPassword">密碼</label>
+                <input type="password" id="loginPassword" required>
+            </div>
+            
+            <button type="submit" class="submit-btn">登入</button>
+            <div id="loginMessage"></div>
+        </form>
+        
+        <!-- 註冊表單 -->
+        <form id="registerForm" class="auth-form">
+            <div class="form-group">
+                <label for="registerUsername">用戶名</label>
+                <div class="username-check">
+                    <input type="text" id="registerUsername" required>
+                    <span id="usernameStatus" class="username-status"></span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="registerPassword">密碼</label>
+                <input type="password" id="registerPassword" minlength="6" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="registerName">姓名</label>
+                <input type="text" id="registerName" required>
+            </div>
+            
+            <div class="age-gender-row">
+                <div class="form-group">
+                    <label for="registerAge">年齡</label>
+                    <input type="number" id="registerAge" min="18" max="99" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="registerGender">性別</label>
+                    <select id="registerGender" required>
+                        <option value="">請選擇</option>
+                        <option value="MALE">男</option>
+                        <option value="FEMALE">女</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="registerBio">個人簡介</label>
+                <textarea id="registerBio" placeholder="介紹一下自己..."></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label>配對偏好</label>
+                <div class="preference-row">
+                    <div class="form-group">
+                        <input type="number" id="minAge" min="18" max="99" value="18" placeholder="最小年齡">
+                    </div>
+                    <div class="form-group">
+                        <input type="number" id="maxAge" min="18" max="99" value="99" placeholder="最大年齡">
+                    </div>
+                    <div class="form-group">
+                        <select id="preferredGender">
+                            <option value="BOTH">不限</option>
+                            <option value="MALE">男</option>
+                            <option value="FEMALE">女</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            
+            <button type="submit" class="submit-btn">註冊</button>
+            <div id="registerMessage"></div>
+        </form>
+    </div>
+    
+    <script src="/js/auth.js"></script>
+    <script>
+        // 切換標籤
+        document.querySelectorAll('.auth-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                const targetTab = tab.getAttribute('data-tab');
+                
+                // 切換標籤狀態
+                document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                
+                // 切換表單顯示
+                document.querySelectorAll('.auth-form').forEach(form => form.classList.remove('active'));
+                document.getElementById(targetTab + 'Form').classList.add('active');
+            });
+        });
+        
+        // 檢查用戶名可用性
+        let usernameCheckTimeout;
+        document.getElementById('registerUsername').addEventListener('input', (e) => {
+            const username = e.target.value.trim();
+            const statusEl = document.getElementById('usernameStatus');
+            
+            if (usernameCheckTimeout) {
+                clearTimeout(usernameCheckTimeout);
+            }
+            
+            if (username.length < 3) {
+                statusEl.textContent = '';
+                statusEl.className = 'username-status';
+                return;
+            }
+            
+            usernameCheckTimeout = setTimeout(async () => {
+                const available = await authManager.checkUsernameAvailability(username);
+                if (available) {
+                    statusEl.textContent = '✓ 可用';
+                    statusEl.className = 'username-status available';
+                } else {
+                    statusEl.textContent = '✗ 已被使用';
+                    statusEl.className = 'username-status taken';
+                }
+            }, 500);
+        });
+        
+        // 登入表單處理
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const messageEl = document.getElementById('loginMessage');
+            
+            if (!username || !password) {
+                messageEl.innerHTML = '<div class="error-message">請填寫完整資訊</div>';
+                return;
+            }
+            
+            const submitBtn = e.target.querySelector('.submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '登入中...';
+            
+            try {
+                const result = await authManager.login(username, password);
+                
+                if (result.success) {
+                    messageEl.innerHTML = '<div class="success-message">登入成功！正在跳轉...</div>';
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1000);
+                } else {
+                    messageEl.innerHTML = `<div class="error-message">${result.message}</div>`;
+                }
+            } catch (error) {
+                messageEl.innerHTML = '<div class="error-message">登入失敗，請稍後重試</div>';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '登入';
+            }
+        });
+        
+        // 註冊表單處理
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = {
+                username: document.getElementById('registerUsername').value.trim(),
+                password: document.getElementById('registerPassword').value,
+                name: document.getElementById('registerName').value.trim(),
+                age: parseInt(document.getElementById('registerAge').value),
+                gender: document.getElementById('registerGender').value,
+                bio: document.getElementById('registerBio').value.trim(),
+                minAge: parseInt(document.getElementById('minAge').value) || 18,
+                maxAge: parseInt(document.getElementById('maxAge').value) || 99,
+                preferredGender: document.getElementById('preferredGender').value
+            };
+            
+            const messageEl = document.getElementById('registerMessage');
+            
+            // 驗證必填欄位
+            if (!formData.username || !formData.password || !formData.name || !formData.age || !formData.gender) {
+                messageEl.innerHTML = '<div class="error-message">請填寫所有必填欄位</div>';
+                return;
+            }
+            
+            // 驗證年齡範圍
+            if (formData.minAge > formData.maxAge) {
+                messageEl.innerHTML = '<div class="error-message">最小年齡不能大於最大年齡</div>';
+                return;
+            }
+            
+            const submitBtn = e.target.querySelector('.submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '註冊中...';
+            
+            try {
+                const result = await authManager.register(formData);
+                
+                if (result.success) {
+                    messageEl.innerHTML = '<div class="success-message">註冊成功！正在跳轉...</div>';
+                    setTimeout(() => {
+                        window.location.href = '/';
+                    }, 1000);
+                } else {
+                    messageEl.innerHTML = `<div class="error-message">${result.message}</div>`;
+                }
+            } catch (error) {
+                messageEl.innerHTML = '<div class="error-message">註冊失敗，請稍後重試</div>';
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '註冊';
+            }
+        });
+        
+        // 頁面載入時檢查登入狀態
+        if (authManager.isLoggedIn()) {
+            window.location.href = '/';
+        }
+    </script>
+</body>
+</html>
