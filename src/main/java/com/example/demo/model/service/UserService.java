@@ -1,12 +1,12 @@
-package com.example.demo.service;
+package com.example.demo.model.service;
 
-import com.example.demo.dto.UserRegistrationRequest;
-import com.example.demo.dto.UserLoginRequest;
-import com.example.demo.dto.UserResponse;
-import com.example.demo.entity.User;
-import com.example.demo.entity.UserPreference;
-import com.example.demo.repository.UserRepository;
-import com.example.demo.repository.UserPreferenceRepository;
+import com.example.demo.model.dto.UserRegistrationRequest;
+import com.example.demo.model.dto.UserLoginRequest;
+import com.example.demo.model.dto.UserResponse;
+import com.example.demo.model.entity.User;
+import com.example.demo.model.entity.UserPreference;
+import com.example.demo.model.repository.UserRepository;
+import com.example.demo.model.repository.UserPreferenceRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,7 +1,7 @@
-package com.example.demo.dto;
+package com.example.demo.model.dto;
 
-import com.example.demo.entity.User;
-import com.example.demo.entity.UserPreference;
+import com.example.demo.model.entity.User;
+import com.example.demo.model.entity.UserPreference;
 
 /**
  * @file UserResponse.java

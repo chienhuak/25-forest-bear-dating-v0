@@ -1,11 +1,12 @@
-package com.example.demo.repository;
+package com.example.demo.model.repository;
 
-import com.example.demo.entity.User;
+import com.example.demo.model.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -46,4 +47,30 @@ public interface UserRepository extends JpaRepository<User, Long> {
      */
     @Query("SELECT u FROM User u WHERE u.username = :username AND u.password = :password")
     Optional<User> findByUsernameAndPassword(@Param("username") String username, @Param("password") String password);
+    
+    /**
+     * @brief 根據偏好設定查詢候選用戶（指定性別）
+     * @param minAge 最小年齡
+     * @param maxAge 最大年齡  
+     * @param gender 性別偏好
+     * @param excludedIds 要排除的用戶ID列表
+     * @return 符合條件的用戶列表
+     */
+    @Query("SELECT u FROM User u WHERE u.age BETWEEN :minAge AND :maxAge AND u.gender = :gender AND u.id NOT IN :excludedIds")
+    List<User> findCandidatesByPreferences(@Param("minAge") Integer minAge, 
+                                         @Param("maxAge") Integer maxAge,
+                                         @Param("gender") User.Gender gender,
+                                         @Param("excludedIds") List<Long> excludedIds);
+                                         
+    /**
+     * @brief 根據偏好設定查詢候選用戶（所有性別）
+     * @param minAge 最小年齡
+     * @param maxAge 最大年齡  
+     * @param excludedIds 要排除的用戶ID列表
+     * @return 符合條件的用戶列表
+     */
+    @Query("SELECT u FROM User u WHERE u.age BETWEEN :minAge AND :maxAge AND u.id NOT IN :excludedIds")
+    List<User> findCandidatesByPreferencesAllGenders(@Param("minAge") Integer minAge, 
+                                                    @Param("maxAge") Integer maxAge,
+                                                    @Param("excludedIds") List<Long> excludedIds);
 }
