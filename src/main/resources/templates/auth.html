@@ -258,7 +258,7 @@
         </form>
     </div>
     
-    <script src="/js/auth.js"></script>
+    <script type="module" src="/js/auth.js"></script>
     <script>
         // 切換標籤
         document.querySelectorAll('.auth-tab').forEach(tab => {
@@ -326,7 +326,8 @@
                 if (result.success) {
                     messageEl.innerHTML = '<div class="success-message">登入成功！正在跳轉...</div>';
                     setTimeout(() => {
-                        window.location.href = '/';
+                        // 登入成功後跳轉到主頁
+                        window.location.replace('/');
                     }, 1000);
                 } else {
                     messageEl.innerHTML = `<div class="error-message">${result.message}</div>`;
@@ -379,7 +380,8 @@
                 if (result.success) {
                     messageEl.innerHTML = '<div class="success-message">註冊成功！正在跳轉...</div>';
                     setTimeout(() => {
-                        window.location.href = '/';
+                        // 註冊成功後直接跳轉到主頁，不帶任何參數
+                        window.location.replace('/');
                     }, 1000);
                 } else {
                     messageEl.innerHTML = `<div class="error-message">${result.message}</div>`;
@@ -393,9 +395,44 @@
         });
         
         // 頁面載入時檢查登入狀態
-        if (authManager.isLoggedIn()) {
-            window.location.href = '/';
-        }
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('AUTH頁面：DOMContentLoaded事件觸發');
+            
+            // 檢查authManager是否正確載入
+            if (typeof authManager === 'undefined') {
+                console.error('AUTH頁面：authManager未定義，請檢查auth.js是否正確載入');
+                return;
+            }
+            console.log('AUTH頁面：authManager已載入');
+            
+            // 檢查localStorage內容
+            const localStorageUser = localStorage.getItem('currentUser');
+            console.log('AUTH頁面：localStorage中的用戶資料:', localStorageUser);
+            
+            // 如果用戶已經有localStorage資料，驗證JWT token是否有效
+            if (authManager.isLoggedIn()) {
+                console.log('AUTH頁面：發現用戶資料，正在驗證JWT token...');
+                
+                try {
+                    const tokenValid = await authManager.validateToken();
+                    console.log('AUTH頁面：JWT token驗證結果:', tokenValid);
+                    if (tokenValid) {
+                        // token有效，直接跳轉到主頁
+                        console.log('AUTH頁面：JWT Token有效，準備跳轉到主頁');
+                        window.location.replace('/');
+                    } else {
+                        // token無效，清除localStorage並留在登入頁
+                        console.log('AUTH頁面：JWT Token無效，請重新登入');
+                        authManager.clearCurrentUser();
+                    }
+                } catch (error) {
+                    console.error('AUTH頁面：JWT token驗證過程發生錯誤:', error);
+                    authManager.clearCurrentUser();
+                }
+            } else {
+                console.log('AUTH頁面：沒有找到用戶資料，顯示登入表單');
+            }
+        });
     </script>
 </body>
 </html>

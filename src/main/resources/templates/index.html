@@ -35,7 +35,7 @@
             <div class="notification-content"></div>
         </div>
     </div>
-    <script src="/js/auth.js"></script>
+    <script type="module" src="/js/auth.js"></script>
     <script type="module" src="/js/data.js"></script>
     <script type="module" src="/js/notifications.js"></script>
     <script type="module" src="/js/home.js"></script>
@@ -43,17 +43,83 @@
     <script type="module" src="/js/profile.js"></script>
     <script>
         // 頁面載入時檢查登入狀態
-        document.addEventListener('DOMContentLoaded', () => {
+        document.addEventListener('DOMContentLoaded', async () => {
+            console.log('=== 頁面載入開始 ===');
+            console.log('當前時間:', new Date().toISOString());
+            
+            // 防止重複執行
+            if (window.pageInitialized) {
+                console.log('頁面已經初始化過，跳過重複執行');
+                return;
+            }
+            
+            // 檢查 authManager 是否已初始化
+            if (typeof authManager === 'undefined') {
+                console.error('authManager 未定義，等待初始化...');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 100);
+                return;
+            }
+            
+            console.log('authManager 狀態:', authManager);
+            console.log('authManager.isLoggedIn():', authManager.isLoggedIn());
+            
+            // 檢查 localStorage 內容
+            console.log('localStorage currentUser:', localStorage.getItem('currentUser'));
+            console.log('localStorage authToken:', localStorage.getItem('authToken'));
+            
+            // 先檢查localStorage，如果沒有資料直接重定向
             if (!authManager.isLoggedIn()) {
+                console.log('用戶未登入，重定向到登入頁');
                 window.location.href = '/auth';
                 return;
             }
             
-            // 顯示用戶資訊
-            const user = authManager.getCurrentUser();
-            document.getElementById('welcomeUser').textContent = `歡迎, ${user.name}`;
-            document.getElementById('welcomeUser').parentElement.style.display = 'block';
-            document.getElementById('logoutBtn').style.display = 'block';
+            try {
+                // 如果localStorage有資料，驗證JWT token
+                console.log('開始驗證JWT token...');
+                const tokenValid = await authManager.validateToken();
+                
+                if (!tokenValid) {
+                    console.log('JWT token無效，重定向到登入頁');
+                    window.location.href = '/auth';
+                    return;
+                }
+                
+                console.log('JWT token驗證成功，顯示用戶資訊');
+                // token有效，顯示用戶資訊
+                const user = authManager.getCurrentUser();
+                document.getElementById('welcomeUser').textContent = `歡迎, ${user.name}`;
+                document.getElementById('welcomeUser').parentElement.style.display = 'block';
+                document.getElementById('logoutBtn').style.display = 'block';
+                
+                // JWT token驗證完成後，初始化首頁內容
+                if (window.initializeHomePage) {
+                    console.log('初始化首頁內容...');
+                    window.initializeHomePage();
+                }
+                
+                // 標記頁面已初始化
+                window.pageInitialized = true;
+                console.log('=== 頁面載入完成 ===');
+                
+            } catch (error) {
+                console.error('頁面初始化錯誤:', error);
+                // 發生錯誤時清除用戶資料並重定向
+                authManager.clearCurrentUser();
+                window.location.href = '/auth';
+            }
+        });
+        
+        // 防止頁面重新載入
+        window.addEventListener('beforeunload', (e) => {
+            console.log('頁面即將重新載入，時間:', new Date().toISOString());
+        });
+        
+        // 監聽頁面可見性變化
+        document.addEventListener('visibilitychange', () => {
+            console.log('頁面可見性變化:', document.visibilityState);
         });
         
         // 登出處理

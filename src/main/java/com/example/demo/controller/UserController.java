@@ -3,7 +3,11 @@ package com.example.demo.controller;
 import com.example.demo.model.dto.UserRegistrationRequest;
 import com.example.demo.model.dto.UserLoginRequest;
 import com.example.demo.model.dto.UserResponse;
+import com.example.demo.model.entity.User;
+import com.example.demo.model.entity.UserPreference;
 import com.example.demo.model.service.UserService;
+import com.example.demo.model.repository.UserPreferenceRepository;
+import com.example.demo.util.JwtUtil;
 
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,11 +27,17 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/users")
-@CrossOrigin(origins = "*") // 開發環境允許跨域，生產環境應該配置具體域名
+@CrossOrigin(origins = {"http://localhost:9000", "http://127.0.0.1:9000"}, allowCredentials = "true")
 public class UserController {
     
     @Autowired
     private UserService userService;
+    
+    @Autowired
+    private UserPreferenceRepository userPreferenceRepository;
+    
+    @Autowired
+    private JwtUtil jwtUtil;
     
     /**
      * @brief 用戶註冊 API 端點
@@ -43,8 +53,19 @@ public class UserController {
         
         try {
             UserResponse userResponse = userService.register(request);
+            
+            // 註冊成功後也生成 JWT token
+            String token = jwtUtil.generateToken(userResponse.getId(), userResponse.getUsername());
+            
+            System.out.println("=== JWT 註冊成功調試資訊 ===");
+            System.out.println("用戶ID: " + userResponse.getId());
+            System.out.println("用戶名: " + userResponse.getUsername());
+            System.out.println("生成的 JWT token: " + token);
+            System.out.println("=== JWT 註冊調試資訊結束 ===");
+            
             response.put("success", true);
             response.put("message", "註冊成功");
+            response.put("token", token);  // 返回 JWT token
             response.put("user", userResponse);
             return ResponseEntity.ok(response);
             
@@ -73,8 +94,19 @@ public class UserController {
         
         try {
             UserResponse userResponse = userService.login(request);
+            
+            // 生成 JWT token
+            String token = jwtUtil.generateToken(userResponse.getId(), userResponse.getUsername());
+            
+            System.out.println("=== JWT 登入成功調試資訊 ===");
+            System.out.println("用戶ID: " + userResponse.getId());
+            System.out.println("用戶名: " + userResponse.getUsername());
+            System.out.println("生成的 JWT token: " + token);
+            System.out.println("=== JWT 登入調試資訊結束 ===");
+            
             response.put("success", true);
             response.put("message", "登入成功");
+            response.put("token", token);  // 返回 JWT token
             response.put("user", userResponse);
             return ResponseEntity.ok(response);
             
@@ -177,15 +209,82 @@ public class UserController {
     }
     
     /**
+     * @brief 驗證 JWT token 是否有效
+     * @param authHeader Authorization 標頭，格式為 "Bearer [token]"
+     * @return ResponseEntity 包含驗證結果和用戶資訊
+     */
+    @GetMapping("/validate-token")
+    public ResponseEntity<Map<String, Object>> validateToken(@RequestHeader(value = "Authorization", required = false) String authHeader) {
+        Map<String, Object> response = new HashMap<>();
+        
+        try {
+            // 檢查 Authorization 標頭
+            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+                System.out.println("JWT 驗證失敗：缺少或格式錯誤的 Authorization 標頭");
+                response.put("success", false);
+                response.put("message", "缺少認證 token");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
+            
+            // 提取 token
+            String token = authHeader.substring(7);
+            System.out.println("=== JWT Token 驗證開始 ===");
+            System.out.println("收到的 token: " + token);
+            
+            // 驗證 token
+            if (!jwtUtil.validateToken(token)) {
+                System.out.println("JWT token 無效或已過期");
+                response.put("success", false);
+                response.put("message", "Token 無效或已過期");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
+            
+            // 提取用戶ID
+            Long userId = jwtUtil.extractUserId(token);
+            System.out.println("從 token 中提取的 userId: " + userId);
+            
+            if (userId == null) {
+                System.out.println("無法從 token 中提取用戶ID");
+                response.put("success", false);
+                response.put("message", "Token 格式錯誤");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
+            
+            // 獲取用戶資訊
+            UserResponse userResponse = userService.getUserById(userId);
+            if (userResponse == null) {
+                System.out.println("用戶不存在: " + userId);
+                response.put("success", false);
+                response.put("message", "用戶不存在");
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(response);
+            }
+            
+            System.out.println("JWT 驗證成功，用戶: " + userResponse.getUsername());
+            System.out.println("=== JWT Token 驗證結束 ===");
+            
+            response.put("success", true);
+            response.put("user", userResponse);
+            return ResponseEntity.ok(response);
+            
+        } catch (Exception e) {
+            System.out.println("JWT 驗證異常: " + e.getMessage());
+            response.put("success", false);
+            response.put("message", "驗證失敗: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(response);
+        }
+    }
+
+    /**
      * @brief 用戶登出 API 端點
      * @return ResponseEntity 包含登出結果的 JSON 回應
      * 
      * 簡單的登出功能，主要用於前端狀態管理。
-     * 實際應用中可能需要清除 session 或 token。
+     * 由於使用 JWT，登出主要在前端清除 token。
      */
     @PostMapping("/logout")
     public ResponseEntity<Map<String, Object>> logout() {
         Map<String, Object> response = new HashMap<>();
+        
         response.put("success", true);
         response.put("message", "登出成功");
         return ResponseEntity.ok(response);
