@@ -1,8 +1,9 @@
-package com.example.demo.entity;
+package com.example.demo.model.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * @file User.java
@@ -57,6 +58,15 @@ public class User {
     
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+    
+    @Column(name = "last_login_at")
+    private LocalDateTime lastLoginAt;
+    
+    @Transient
+    private Double compatibilityScore;
+    
+    @Transient
+    private List<String> interests;
     
     /**
      * @brief 性別枚舉類型
@@ -252,4 +262,45 @@ public class User {
      * @param updatedAt 用戶資料最後更新時間
      */
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    
+    /**
+     * @brief 取得最新登入時間
+     * @return 用戶最新登入時間
+     */
+    public LocalDateTime getLastLoginAt() { return lastLoginAt; }
+    
+    /**
+     * @brief 設定最新登入時間
+     * @param lastLoginAt 用戶最新登入時間
+     */
+    public void setLastLoginAt(LocalDateTime lastLoginAt) { this.lastLoginAt = lastLoginAt; }
+    
+    /**
+     * @brief 取得兼容性分數
+     * @return 用戶兼容性分數
+     */
+    public Double getCompatibilityScore() { return compatibilityScore; }
+    
+    /**
+     * @brief 將推薦用戶分數設定到用戶物件
+     * @param compatibilityScore 相容性分數，範圍 0.0-1.0，用於推薦排序
+     * 
+     * 此方法在推薦引擎計算候選人相容性時使用，分數基於年齡差異(年齡差異越小，分數越高)、
+     * 個人簡介完整性、興趣匹配度、照片存在性等因素計算得出。
+     * 分數越高表示相容性越好，將優先推薦給用戶。
+     * 注意：此分數為臨時計算值，不會儲存到資料庫中。
+     */
+    public void setCompatibilityScore(Double compatibilityScore) { this.compatibilityScore = compatibilityScore; }
+    
+    /**
+     * @brief 取得用戶興趣列表
+     * @return 用戶的興趣標籤列表
+     */
+    public List<String> getInterests() { return interests; }
+    
+    /**
+     * @brief 設定用戶興趣列表
+     * @param interests 用戶的興趣標籤列表
+     */
+    public void setInterests(List<String> interests) { this.interests = interests; }
 }

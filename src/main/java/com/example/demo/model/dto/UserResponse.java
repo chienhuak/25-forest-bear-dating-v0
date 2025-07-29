@@ -2,6 +2,7 @@ package com.example.demo.model.dto;
 
 import com.example.demo.model.entity.User;
 import com.example.demo.model.entity.UserPreference;
+import java.time.LocalDateTime;
 
 /**
  * @file UserResponse.java
@@ -19,6 +20,7 @@ public class UserResponse {
     private String gender;
     private String bio;
     private String photoUrl;
+    private LocalDateTime lastLoginAt;
     
     // 偏好設定
     private Integer minAge;
@@ -47,6 +49,7 @@ public class UserResponse {
         this.gender = user.getGender().getValue();
         this.bio = user.getBio();
         this.photoUrl = user.getPhotoUrl();
+        this.lastLoginAt = user.getLastLoginAt();
         
         if (preference != null) {
             this.minAge = preference.getMinAge();
@@ -71,6 +74,7 @@ public class UserResponse {
         response.gender = user.getGender().getValue();
         response.bio = user.getBio();
         response.photoUrl = user.getPhotoUrl();
+        response.lastLoginAt = user.getLastLoginAt();
         return response;
     }
     
@@ -95,6 +99,9 @@ public class UserResponse {
     
     public String getPhotoUrl() { return photoUrl; }
     public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
+    
+    public LocalDateTime getLastLoginAt() { return lastLoginAt; }
+    public void setLastLoginAt(LocalDateTime lastLoginAt) { this.lastLoginAt = lastLoginAt; }
     
     public Integer getMinAge() { return minAge; }
     public void setMinAge(Integer minAge) { this.minAge = minAge; }

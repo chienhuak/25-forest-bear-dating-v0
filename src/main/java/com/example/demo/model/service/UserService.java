@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 /**
  * @file UserService.java
@@ -89,6 +90,11 @@ public class UserService {
         }
         
         User user = userOpt.get();
+        
+        // 記錄最新登入時間
+        user.setLastLoginAt(LocalDateTime.now());
+        userRepository.save(user);
+        
         UserPreference preference = userPreferenceRepository.findByUserId(user.getId()).orElse(null);
         
         return new UserResponse(user, preference);
