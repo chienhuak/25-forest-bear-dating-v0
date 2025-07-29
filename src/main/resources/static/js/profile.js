@@ -114,8 +114,17 @@ class ProfileManager {
     // 獲取用戶興趣
     async loadUserInterests() {
         try {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                console.error('沒有找到認證 token');
+                return [];
+            }
+
             const response = await fetch(`${this.baseUrl}/interests`, {
                 method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
                 credentials: 'include'
             });
 
@@ -135,10 +144,17 @@ class ProfileManager {
     // 新增興趣
     async addInterest(interestName) {
         try {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                showNotification('請先登入', 'error');
+                return false;
+            }
+
             const response = await fetch(`${this.baseUrl}/interests`, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json'
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
                 },
                 credentials: 'include',
                 body: JSON.stringify({ interestName })
@@ -162,8 +178,17 @@ class ProfileManager {
     // 刪除興趣
     async removeInterest(interestName) {
         try {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                showNotification('請先登入', 'error');
+                return false;
+            }
+
             const response = await fetch(`${this.baseUrl}/interests/${encodeURIComponent(interestName)}`, {
                 method: 'DELETE',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                },
                 credentials: 'include'
             });
 
