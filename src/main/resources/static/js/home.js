@@ -6,6 +6,195 @@ import { showNotification } from './notifications.js';
 class MatchManager {
     constructor() {
         this.baseUrl = 'http://localhost:9000/api';
+        this.quotaInfo = null;
+    }
+
+    // 從後端獲取額度資訊
+    async loadQuotaInfo() {
+        try {
+            const token = localStorage.getItem('authToken');
+            const response = await fetch(`${this.baseUrl}/quota_status`, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+
+            if (response.ok) {
+                this.quotaInfo = await response.json();
+                this.updateQuotaUI();
+                return this.quotaInfo;
+            } else {
+                console.error('獲取額度資訊失敗:', response.status);
+                return null;
+            }
+        } catch (error) {
+            console.error('載入額度資訊錯誤:', error);
+            return null;
+        }
+    }
+
+    // 更新額度UI顯示
+    updateQuotaUI() {
+        if (!this.quotaInfo) return;
+        
+        const quotaElement = document.getElementById('remaining-quota');
+        const useQuotaBtn = document.getElementById('use-quota-btn');
+        const matchesContainer = document.getElementById('matches-container');
+        
+        if (quotaElement) {
+            quotaElement.textContent = this.quotaInfo.remainingQuota;
+        }
+        
+        if (useQuotaBtn) {
+            if (this.quotaInfo.remainingQuota < 10) {
+                useQuotaBtn.disabled = true;
+                useQuotaBtn.textContent = '額度不足';
+            } else {
+                useQuotaBtn.disabled = false;
+                useQuotaBtn.textContent = '使用額度 (10點)';
+            }
+        }
+        
+        // 如果額度用完且沒有未操作的卡片，隱藏所有推薦卡片
+        if (this.quotaInfo.remainingQuota < 10 && matchesContainer) {
+            const remainingCards = matchesContainer.querySelectorAll('.match-card');
+            if (remainingCards.length === 0) {
+                matchesContainer.innerHTML = '<div class="no-matches">今日額度已用完，明天再來看看新的推薦吧！</div>';
+            }
+        }
+    }
+
+    // 使用額度獲取新推薦
+    async useQuota() {
+        try {
+            const token = localStorage.getItem('authToken');
+            const response = await fetch(`${this.baseUrl}/use_quota`, {
+                method: 'POST',
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                }
+            });
+
+            if (response.ok) {
+                const result = await response.json();
+                
+                if (result.success) {
+                    // 更新額度資訊
+                    this.quotaInfo = result.quotaInfo;
+                    this.updateQuotaUI();
+                    
+                    showNotification(result.message, 'success');
+                    
+                    // 重新載入推薦用戶
+                    await this.refreshRecommendations(result.candidates);
+                    return true;
+                } else {
+                    showNotification(result.message, 'error');
+                    // 更新額度資訊（即使失敗也要更新）
+                    if (result.quotaInfo) {
+                        this.quotaInfo = result.quotaInfo;
+                        this.updateQuotaUI();
+                    }
+                    return false;
+                }
+            } else {
+                const errorResult = await response.json();
+                showNotification(errorResult.message || '使用額度失敗', 'error');
+                
+                // 更新額度資訊
+                if (errorResult.quotaInfo) {
+                    this.quotaInfo = errorResult.quotaInfo;
+                    this.updateQuotaUI();
+                }
+                return false;
+            }
+        } catch (error) {
+            console.error('使用額度錯誤:', error);
+            showNotification('網路錯誤，請重試', 'error');
+            return false;
+        }
+    }
+
+    // 重新載入推薦用戶
+    async refreshRecommendations(newCandidates = null) {
+        const container = document.getElementById('matches-container');
+        
+        let matches;
+        if (newCandidates) {
+            // 使用傳入的新候選人
+            matches = newCandidates;
+        } else {
+            // 從 API 獲取
+            matches = await this.getDailyMatches();
+        }
+        
+        // 清空現有內容
+        container.innerHTML = '';
+        
+        if (matches.length === 0) {
+            container.innerHTML = '<div class="no-matches">沒有更多用戶卡可以顯示</div>';
+            return;
+        }
+
+        // 創建新的配對卡片
+        matches.forEach(match => {
+            const card = createMatchCard(match);
+            container.appendChild(card);
+        });
+        
+        // 重新綁定事件監聽器
+        this.bindMatchCardEvents();
+    }
+
+    // 綁定配對卡片事件
+    bindMatchCardEvents() {
+        const container = document.getElementById('matches-container');
+        
+        // 移除舊的事件監聽器
+        container.removeEventListener('click', this.handleMatchCardClick);
+        
+        // 添加新的事件監聽器
+        container.addEventListener('click', this.handleMatchCardClick.bind(this));
+    }
+
+    // 處理配對卡片點擊事件
+    async handleMatchCardClick(e) {
+        if (!e.target.classList.contains('match-button')) return;
+        
+        const targetUserId = parseInt(e.target.dataset.id);
+        const card = e.target.closest('.match-card');
+        const targetName = card.querySelector('.match-name').textContent;
+        
+        // 禁用按鈕避免重複點擊
+        const buttons = card.querySelectorAll('.match-button');
+        buttons.forEach(btn => btn.disabled = true);
+        
+        if (e.target.classList.contains('like-button')) {
+            await handleSwipeAction(targetUserId, true, targetName);
+        } else {
+            await handleSwipeAction(targetUserId, false, targetName);
+        }
+        
+        // 動畫移除卡片
+        card.style.transform = 'scale(0.8)';
+        card.style.opacity = '0';
+        setTimeout(() => {
+            card.remove();
+            
+            // 檢查是否還有剩餘卡片，如果沒有且額度用完則顯示提示
+            const container = document.getElementById('matches-container');
+            const remainingCards = container.querySelectorAll('.match-card');
+            
+            if (remainingCards.length === 0) {
+                if (this.quotaInfo && this.quotaInfo.remainingQuota < 10) {
+                    container.innerHTML = '<div class="no-matches">今日額度已用完，明天再來看看新的推薦吧！</div>';
+                } else {
+                    container.innerHTML = '<div class="no-matches">沒有更多用戶卡可以顯示</div>';
+                }
+            }
+        }, 300);
     }
 
     // 獲取每日推薦候選人
@@ -130,6 +319,31 @@ async function initializeHomePage() {
         return;
     }
     
+    // 載入額度資訊
+    await matchManager.loadQuotaInfo();
+    
+    // 綁定使用額度按鈕事件
+    const useQuotaBtn = document.getElementById('use-quota-btn');
+    if (useQuotaBtn) {
+        useQuotaBtn.addEventListener('click', async () => {
+            useQuotaBtn.disabled = true;
+            useQuotaBtn.textContent = '處理中...';
+            
+            const success = await matchManager.useQuota();
+            
+            // 恢復按鈕狀態（updateQuotaUI會處理）
+            setTimeout(() => {
+                if (matchManager.quotaInfo && matchManager.quotaInfo.remainingQuota >= 10) {
+                    useQuotaBtn.textContent = '使用額度 (10點)';
+                    useQuotaBtn.disabled = false;
+                } else {
+                    useQuotaBtn.textContent = '額度不足';
+                    useQuotaBtn.disabled = true;
+                }
+            }, 1000);
+        });
+    }
+    
     // 清空現有內容並顯示載入狀態
     container.innerHTML = '<div class="loading">正在載入每日推薦...</div>';
     
@@ -140,7 +354,7 @@ async function initializeHomePage() {
     container.innerHTML = '';
     
     if (matches.length === 0) {
-        container.innerHTML = '<div class="no-matches">沒有配對可以顯示</div>';
+        container.innerHTML = '<div class="no-matches">沒有更多用戶卡可以顯示</div>';
         return;
     }
 
@@ -150,29 +364,8 @@ async function initializeHomePage() {
         container.appendChild(card);
     });
 
-    // 添加按鈕事件監聽器
-    container.addEventListener('click', async (e) => {
-        if (!e.target.classList.contains('match-button')) return;
-        
-        const targetUserId = parseInt(e.target.dataset.id);
-        const card = e.target.closest('.match-card');
-        const targetName = card.querySelector('.match-name').textContent;
-        
-        // 禁用按鈕避免重複點擊
-        const buttons = card.querySelectorAll('.match-button');
-        buttons.forEach(btn => btn.disabled = true);
-        
-        if (e.target.classList.contains('like-button')) {
-            await handleSwipeAction(targetUserId, true, targetName);
-        } else {
-            await handleSwipeAction(targetUserId, false, targetName);
-        }
-        
-        // 動畫移除卡片
-        card.style.transform = 'scale(0.8)';
-        card.style.opacity = '0';
-        setTimeout(() => card.remove(), 300);
-    });
+    // 綁定配對卡片事件
+    matchManager.bindMatchCardEvents();
 }
 
 // 將函數設為全局可訪問

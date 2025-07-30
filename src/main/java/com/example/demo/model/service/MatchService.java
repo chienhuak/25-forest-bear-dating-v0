@@ -54,35 +54,60 @@ public class MatchService {
     private RecommendationEngine recommendationEngine;
     
     /**
-     * @brief 每日滑動配額限制
+     * @brief 用戶每日額度服務
      */
-    private static final int DAILY_SWIPE_LIMIT = 20;
+    @Autowired
+    private UserDailyQuotaService quotaService;
     
     /**
-     * @brief 檢查用戶是否還有今日滑動配額
+     * @brief 用戶顯示記錄資料存取層
+     */
+    @Autowired
+    private com.example.demo.model.repository.UserDisplayRecordRepository userDisplayRecordRepository;
+    
+    // /**
+    //  * @brief 每日滑動配額限制（測試期間增加到100次）
+    //  */
+    // private static final int DAILY_SWIPE_LIMIT = 100;
+    
+    /**
+     * @brief 檢查用戶是否還有今日推薦額度
      * @param userId 用戶的唯一識別碼
-     * @return true 如果還有配額，false 如果已用完
+     * @return true 如果還有額度，false 如果已用完
      * 
-     * 計算用戶在當日的滑動次數，與每日配額限制進行比較。
+     * 檢查用戶今日是否還有足夠額度獲取推薦用戶（需要10點）。
      */
     public boolean hasQuota(Long userId) {
-        LocalDateTime startOfDay = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0).withNano(0);
-        long todaySwipeCount = swipeRecordRepository.countBySwiperidAndCreatedAtAfter(userId, startOfDay);
-        return todaySwipeCount < DAILY_SWIPE_LIMIT;
+        return quotaService.hasEnoughQuota(userId, 10);
     }
     
+    // /**
+    //  * @brief 檢查用戶是否還有今日滑動配額（保留原始功能）
+    //  * @param userId 用戶的唯一識別碼
+    //  * @return true 如果還有配額，false 如果已用完
+    //  * 
+    //  * 計算用戶在當日的滑動次數，與每日配額限制進行比較。
+    //  */
+    // public boolean hasSwipeQuota(Long userId) {
+    //     LocalDateTime startOfDay = LocalDateTime.now().withHour(0).withMinute(0).withSecond(0).withNano(0);
+    //     long todaySwipeCount = swipeRecordRepository.countBySwiperidAndCreatedAtAfter(userId, startOfDay);
+    //     return todaySwipeCount < DAILY_SWIPE_LIMIT;
+    // }
+    
     /**
-     * @brief 獲取推薦候選人列表
+     * @brief 使用額度獲取推薦候選人列表
      * @param userId 用戶的唯一識別碼
      * @return 候選人資訊回應列表
      * @throws RuntimeException 當配額不足、用戶不存在或偏好設定不存在時
      * 
-     * 檢查配額狀態，獲取用戶偏好，調用推薦引擎獲取候選人，
-     * 並轉換為回應格式。
+     * 使用10點額度，獲取10位新的推薦候選人。
+     * 會記錄已顯示的用戶避免重複推薦。
      */
-    public List<CandidateResponse> getCandidates(Long userId) {
-        if (!hasQuota(userId)) {
-            throw new RuntimeException("今日配對額度已用完");
+    @Transactional
+    public List<CandidateResponse> useQuotaGetCandidates(Long userId) {
+        // 檢查並扣除額度
+        if (quotaService.useQuota(userId) == null) {
+            throw new RuntimeException("額度不足，無法獲取更多推薦");
         }
         
         User user = userRepository.findById(userId)
@@ -91,11 +116,86 @@ public class MatchService {
         UserPreference preferences = userPreferenceRepository.findByUserId(userId)
             .orElseThrow(() -> new RuntimeException("用戶偏好設定不存在"));
         
-        List<User> candidates = recommendationEngine.getCandidates(user, preferences);
+        // 獲取10位新的推薦候選人（排除已顯示過的）
+        List<User> candidates = recommendationEngine.getNewCandidates(user, preferences, 10);
+        
+        if (candidates.isEmpty()) {
+            throw new RuntimeException("暫無新的推薦用戶，請稍後再試");
+        }
+        
+        // 記錄這些用戶已被顯示
+        recordDisplayedUsers(userId, candidates);
         
         return candidates.stream()
             .map(this::convertToCandidateResponse)
             .collect(Collectors.toList());
+    }
+    
+    /**
+     * @brief 獲取推薦候選人列表（不扣除額度，用於首次載入）
+     * @param userId 用戶的唯一識別碼
+     * @return 候選人資訊回應列表
+     * @throws RuntimeException 當配額不足、用戶不存在或偏好設定不存在時
+     * 
+     * 檢查配額狀態，獲取用戶偏好，調用推薦引擎獲取候選人，
+     * 並轉換為回應格式。不會扣除額度。
+     */
+    public List<CandidateResponse> getCandidates(Long userId) {        
+        User user = userRepository.findById(userId)
+            .orElseThrow(() -> new RuntimeException("用戶不存在"));
+            
+        UserPreference preferences = userPreferenceRepository.findByUserId(userId)
+            .orElseThrow(() -> new RuntimeException("用戶偏好設定不存在"));
+        
+        // 獲取已存在的推薦（不使用額度）
+        List<User> candidates = recommendationEngine.getCandidates(user, preferences);
+        
+        // 記錄這些用戶已被顯示（首次載入也要記錄）
+        if (!candidates.isEmpty()) {
+            recordDisplayedUsers(userId, candidates);
+        }
+        
+        return candidates.stream()
+            .map(this::convertToCandidateResponse)
+            .collect(Collectors.toList());
+    }
+    
+    /**
+     * @brief 記錄已顯示的用戶
+     * @param viewerId 查看者用戶ID
+     * @param displayedUsers 已顯示的用戶列表
+     */
+    private void recordDisplayedUsers(Long viewerId, List<User> displayedUsers) {
+        try {
+            for (User user : displayedUsers) {
+                // 檢查是否已記錄，避免重複插入
+                if (!userDisplayRecordRepository.hasDisplayedToday(viewerId, user.getId())) {
+                    com.example.demo.model.entity.UserDisplayRecord record = 
+                        new com.example.demo.model.entity.UserDisplayRecord(viewerId, user.getId());
+                    userDisplayRecordRepository.save(record);
+                }
+            }
+        } catch (Exception e) {
+            // 記錄顯示用戶失敗不影響主流程
+            System.err.println("記錄顯示用戶失敗: " + e.getMessage());
+        }
+    }
+    
+    /**
+     * @brief 獲取用戶剩餘額度資訊
+     * @param userId 用戶ID
+     * @return 額度資訊Map
+     */
+    public java.util.Map<String, Object> getQuotaInfo(Long userId) {
+        java.util.Map<String, Object> quotaInfo = new java.util.HashMap<>();
+        
+        var quota = quotaService.getTodayQuota(userId);
+        quotaInfo.put("remainingQuota", quota.getRemainingQuota());
+        quotaInfo.put("usedQuota", quota.getUsedQuota());
+        quotaInfo.put("initialQuota", quota.getInitialQuota());
+        quotaInfo.put("hasEnoughForRecommendation", quota.getRemainingQuota() >= 10);
+        
+        return quotaInfo;
     }
     
     /**
@@ -197,15 +297,7 @@ public class MatchService {
         User matchedUser = matchRecord.getUser1().getId().equals(currentUser.getId()) ? 
                           matchRecord.getUser2() : matchRecord.getUser1();
         
-        UserResponse matchedUserResponse = new UserResponse(
-            matchedUser.getId(),
-            matchedUser.getUsername(),
-            matchedUser.getName(),
-            matchedUser.getAge(),
-            matchedUser.getGender().getValue(),
-            matchedUser.getBio(),
-            matchedUser.getPhotoUrl()
-        );
+        UserResponse matchedUserResponse = UserResponse.fromUser(matchedUser);
         
         return new MatchResponse(
             matchRecord.getId(),
